@@ -1,0 +1,21 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts for syntax errors
+        run: for script in install.sh Scripts/*.sh; do bash -n "$script"; done
+      - name: Behavior checks (reader, plans, timers, saving)
+        run: bash Scripts/check-core.sh
+      - name: Unit tests
+        run: swift test
+      - name: Build the app
+        run: bash Scripts/build-mac.sh
