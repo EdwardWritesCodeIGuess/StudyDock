@@ -254,6 +254,7 @@ struct HelpPage: View {
         ("mic", "Or just say it", "Click the microphone (⇧⌘D) and talk through everything on your plate. Your words appear as you speak. When you stop, StudyDock splits them into separate assignments for you to check."),
         ("calendar", "It shows up in Apple’s apps", "Homework goes to Reminders; quizzes, tests, and projects go to Calendar. Right-click any item to move it, or to remove it from Calendar or Reminders while keeping it here. The Calendar & Reminders page shows everything in one place and can bring existing events in."),
         ("timer", "Focus on one thing", "Open an item and start a focus session. You get a short plan built from your notes and files, then a timer that keeps running even if you close the window."),
+        ("rectangle.on.rectangle.angled", "Study with flashcards", "Right-click a quiz or test and choose Study Flashcards to open its deck in CardDock, the free companion flashcard app. If there's no deck yet, CardDock offers to make one from the item's notes and files. Review sessions you plan in CardDock come back here to confirm."),
         ("menubar.rectangle", "Use the menu bar", "The StudyDock icon in the menu bar shows your timer and what’s due. Click it to add an item, check one off, or pause the timer without opening the app."),
         ("paintpalette", "Make it yours", "Settings → Appearance has six themes plus Automatic. Settings → School Day lets you add your classes so due times can be suggested for you.")
     ]

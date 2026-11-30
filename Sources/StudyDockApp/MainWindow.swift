@@ -50,11 +50,26 @@ struct MainWindow: View {
         .sheet(item: $app.brief) { ref in BriefView(taskID: ref.id).environmentObject(store).environmentObject(app) }
         .sheet(isPresented: $app.showingFocus) { FocusView().environmentObject(store) }
         .sheet(isPresented: $app.showingWelcome) { WelcomeView().environmentObject(store).environmentObject(app) }
+        .sheet(item: $app.cardPick) { request in CardPickView(request: request).environmentObject(store).environmentObject(app) }
+        .alert("CardDock isn’t installed", isPresented: $app.cardDockMissing) {
+            Button("Get CardDock") { NSWorkspace.shared.open(CardDockLink.downloadPage) }
+            Button("Not Now", role: .cancel) {}
+        } message: { Text("CardDock is the free flashcard app that works with StudyDock. Install it to study any quiz or test with flashcards, practice tests, and games.") }
         .alert("StudyDock", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
             Button("OK", role: .cancel) { store.message = nil }
         } message: { Text(store.message ?? "") }
         .onOpenURL { url in
-            if url.scheme == "studydock", let id = UUID(uuidString: url.lastPathComponent), store.item(id) != nil { app.detail = TaskRef(id: id) }
+            switch CardDockLink.parse(url) {
+            case .add(let draft)?:
+                // CardDock planned a review session. If it was already added, show it instead.
+                if store.item(draft.id) != nil { app.detail = TaskRef(id: draft.id) } else { app.capture = CaptureRequest(draft: draft) }
+            case .pick(let deck, let name, let subject)?:
+                app.cardPick = CardPickRequest(deck: deck, name: name, subject: subject)
+            case nil:
+                guard url.scheme == "studydock", url.host == "task", let id = UUID(uuidString: url.lastPathComponent) else { return }
+                if store.item(id) != nil { app.detail = TaskRef(id: id) }
+                else { store.message = "That item is no longer in StudyDock. It may have been deleted." }
+            }
         }
         .onChange(of: app.query) { _, query in
             // Searching from Settings or Help jumps to the list that can show results.
@@ -467,6 +482,7 @@ struct TaskActions: View {
         Button { store.toggleCompleted(task.id) } label: { Label(task.completed ? "Mark as Not Done" : "Mark as Done", systemImage: task.completed ? "arrow.uturn.backward" : "checkmark") }
         Button { app.brief = TaskRef(id: task.id) } label: { Label("Start Focus Session…", systemImage: "timer") }
             .disabled(store.focus != nil || task.completed)
+        Button { CardDockOpener.study(task, app: app) } label: { Label("Study Flashcards", systemImage: "rectangle.on.rectangle.angled") }
         Button { app.capture = CaptureRequest(draft: task, editing: true) } label: { Label("Edit…", systemImage: "pencil") }
         Divider()
         Menu {

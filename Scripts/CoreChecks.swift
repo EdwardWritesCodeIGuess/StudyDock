@@ -58,6 +58,25 @@ enum CoreChecks {
         var rejected = false
         do { _ = try LibraryFile.read(from: file) } catch { rejected = true }
         check(rejected, "Corrupt data is surfaced instead of discarded")
+        // CardDock links
+        var vocab = Schoolwork(title: "Unit 3 vocab + verbs", subject: "Spanish", kind: .test, due: monday, notes: "la cocina - the kitchen",
+                               attachments: [Attachment(name: "list.pdf", storedName: "x.pdf", text: "el baño - the bathroom")])
+        vocab.minutes = 30
+        let study = URLComponents(url: CardDockLink.study(vocab, theme: "ocean"), resolvingAgainstBaseURL: false)!
+        func field(_ parts: URLComponents, _ name: String) -> String? { parts.queryItems?.first { $0.name == name }?.value }
+        check(study.scheme == "carddock" && study.host == "study" && field(study, "task") == vocab.id.uuidString && field(study, "title") == "Unit 3 vocab + verbs"
+              && field(study, "kind") == "test" && field(study, "theme") == "ocean", "Study Flashcards describes the item to CardDock")
+        check(field(study, "source") == "la cocina - the kitchen\nel baño - the bathroom", "Notes and file text go along for making cards")
+        let addURL = URL(string: "studydock://add?id=\(vocab.id.uuidString)&title=Review%3A%20Cells&subject=Biology&kind=homework&due=2026-11-17T21%3A00%3A00Z&minutes=20&notes=Learn%20it")!
+        if case .add(let draft)? = CardDockLink.parse(addURL) {
+            check(draft.id == vocab.id && draft.title == "Review: Cells" && draft.kind == .homework && draft.minutes == 20 && draft.destination == .reminders
+                  && draft.due == Date(timeIntervalSince1970: 1_794_949_200), "A review session from CardDock becomes a draft with its id")
+        } else { check(false, "Add links parse") }
+        let deck = UUID()
+        check(CardDockLink.parse(URL(string: "studydock://pick?deck=\(deck.uuidString)&name=Cells")!) == .pick(deck: deck, name: "Cells", subject: ""), "Pick links parse")
+        check(CardDockLink.parse(URL(string: "studydock://add?title=")!) == nil && CardDockLink.parse(vocab.deepLink) == nil, "Untitled adds and task links are not CardDock requests")
+        let back = URLComponents(url: CardDockLink.link(deck: deck, to: vocab), resolvingAgainstBaseURL: false)!
+        check(back.host == "link" && field(back, "deck") == deck.uuidString && field(back, "task") == vocab.id.uuidString, "Picking answers CardDock with a link")
         print("\(passed) behavioral checks passed.")
     }
 }

@@ -50,6 +50,8 @@ final class AppState: ObservableObject {
     @Published var showingFocus = false
     @Published var showingWelcome = false
     @Published var toast: String?
+    @Published var cardPick: CardPickRequest?
+    @Published var cardDockMissing = false
     private var toastRun = 0
 
     func flash(_ text: String) {
