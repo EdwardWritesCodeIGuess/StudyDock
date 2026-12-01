@@ -77,6 +77,8 @@ enum CoreChecks {
         check(CardDockLink.parse(URL(string: "studydock://add?title=")!) == nil && CardDockLink.parse(vocab.deepLink) == nil, "Untitled adds and task links are not CardDock requests")
         let back = URLComponents(url: CardDockLink.link(deck: deck, to: vocab), resolvingAgainstBaseURL: false)!
         check(back.host == "link" && field(back, "deck") == deck.uuidString && field(back, "task") == vocab.id.uuidString, "Picking answers CardDock with a link")
+        let plist = NSDictionary(contentsOfFile: "Configuration/Info.plist")
+        check(plist?["CardDockLinkVersion"] as? Int == CardDockLink.linkVersion, "Info.plist tells CardDock which links this StudyDock understands")
         print("\(passed) behavioral checks passed.")
     }
 }

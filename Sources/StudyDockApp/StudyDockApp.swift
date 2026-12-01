@@ -52,7 +52,32 @@ final class AppState: ObservableObject {
     @Published var toast: String?
     @Published var cardPick: CardPickRequest?
     @Published var cardDockMissing = false
+    /// True while the item sheet's own Edit sheet is open, so a link doesn't close it mid-edit.
+    @Published var editingInDetail = false
+    /// A link that arrived while you were adding or editing an item. It opens when you finish.
+    var waiting: (@MainActor () -> Void)?
     private var toastRun = 0
+
+    /// Shows what a link from CardDock asked for. Sheets that only show something are closed first.
+    /// An item you're adding or editing is never thrown away: the link waits until you're done.
+    /// `closedAlert` says the caller just dismissed an alert, which also needs a moment to go away.
+    func receive(closedAlert: Bool = false, _ show: @escaping @MainActor () -> Void) {
+        if capture != nil || editingInDetail { waiting = show; return }
+        let covered = closedAlert || cardDockMissing || detail != nil || brief != nil || cardPick != nil || showingFocus || showingWelcome
+        cardDockMissing = false
+        detail = nil; brief = nil; cardPick = nil; showingFocus = false; showingWelcome = false
+        if covered {
+            // Let the old sheet finish closing; a window shows one sheet at a time.
+            Task { try? await Task.sleep(for: .milliseconds(450)); show() }
+        } else { show() }
+    }
+
+    /// Called when the add or edit sheet closes.
+    func resumeWaiting() {
+        guard capture == nil, !editingInDetail, let next = waiting else { return }
+        waiting = nil
+        Task { try? await Task.sleep(for: .milliseconds(450)); next() }
+    }
 
     func flash(_ text: String) {
         toast = text
@@ -106,7 +131,8 @@ struct StudyDockApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("StudyDock", id: "main") {
+        // One main window. A window group would open a second window for links from CardDock.
+        Window("StudyDock", id: "main") {
             Themed { MainWindow() }
                 .environmentObject(store).environmentObject(app)
                 .frame(minWidth: 880, minHeight: 600)

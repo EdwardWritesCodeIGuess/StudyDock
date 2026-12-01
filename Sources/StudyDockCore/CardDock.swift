@@ -5,6 +5,10 @@ import Foundation
 /// INTEGRATION.md.
 public enum CardDockLink {
     public static let scheme = "carddock"
+    /// The version of this contract StudyDock understands, also written to Info.plist as
+    /// `CardDockLinkVersion`. CardDock reads it to tell this StudyDock from 2.0, which ignores
+    /// `add` and `pick`.
+    public static let linkVersion = 1
     public static let downloadPage = URL(string: "https://github.com/EdwardWritesCodeIGuess/CardDock")!
     /// Longest text sent along for making cards. CardDock ignores anything past it.
     public static let sourceLimit = 40_000

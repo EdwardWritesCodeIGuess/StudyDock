@@ -7,8 +7,10 @@
   <key>CFBundleExecutable</key><string>StudyDock</string>
   <key>CFBundleIconFile</key><string>StudyDock</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.0.0</string>
-  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>2.1.0</string>
+  <key>CFBundleVersion</key><string>6</string>
+  <!-- The CardDock link contract this build understands. CardDock reads it to tell an outdated StudyDock from a current one. -->
+  <key>CardDockLinkVersion</key><integer>1</integer>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>

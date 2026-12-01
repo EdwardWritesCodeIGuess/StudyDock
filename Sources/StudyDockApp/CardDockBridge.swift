@@ -35,11 +35,12 @@ struct CardPickView: View {
     @Environment(\.dismiss) private var dismiss
 
     private var items: [Schoolwork] {
-        store.active.sorted { a, b in
+        let today = Calendar.current.startOfDay(for: Date())
+        return store.active.sorted { a, b in
             func rank(_ task: Schoolwork) -> Int {
                 let sameClass = !request.subject.isEmpty && task.subject.localizedCaseInsensitiveCompare(request.subject) == .orderedSame
                 let assessment = task.kind == .quiz || task.kind == .test
-                return (sameClass ? 0 : 2) + (assessment ? 0 : 1)
+                return (task.due < today ? 4 : 0) + (sameClass ? 0 : 2) + (assessment ? 0 : 1)
             }
             return rank(a) != rank(b) ? rank(a) < rank(b) : a.due < b.due
         }

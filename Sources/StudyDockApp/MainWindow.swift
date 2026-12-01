@@ -58,19 +58,9 @@ struct MainWindow: View {
         .alert("StudyDock", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
             Button("OK", role: .cancel) { store.message = nil }
         } message: { Text(store.message ?? "") }
-        .onOpenURL { url in
-            switch CardDockLink.parse(url) {
-            case .add(let draft)?:
-                // CardDock planned a review session. If it was already added, show it instead.
-                if store.item(draft.id) != nil { app.detail = TaskRef(id: draft.id) } else { app.capture = CaptureRequest(draft: draft) }
-            case .pick(let deck, let name, let subject)?:
-                app.cardPick = CardPickRequest(deck: deck, name: name, subject: subject)
-            case nil:
-                guard url.scheme == "studydock", url.host == "task", let id = UUID(uuidString: url.lastPathComponent) else { return }
-                if store.item(id) != nil { app.detail = TaskRef(id: id) }
-                else { store.message = "That item is no longer in StudyDock. It may have been deleted." }
-            }
-        }
+        .onOpenURL(perform: handle)
+        .onChange(of: app.capture == nil) { _, _ in app.resumeWaiting() }
+        .onChange(of: app.editingInDetail) { _, _ in app.resumeWaiting() }
         .onChange(of: app.query) { _, query in
             // Searching from Settings or Help jumps to the list that can show results.
             if !query.isEmpty, [.apple, .settings, .help].contains(app.page) { app.page = .all }
@@ -78,6 +68,30 @@ struct MainWindow: View {
         .onAppear {
             Preview.apply(to: app, store: store)
             if !welcomed && !store.demo { app.showingWelcome = true }
+        }
+    }
+
+    /// `studydock://task/<id>` opens an item. `add` and `pick` come from CardDock (see CardDockLink).
+    private func handle(_ url: URL) {
+        if Preview.debug(url, app: app, store: store) { return }
+        defer { Preview.trace(url, store: store) }
+        // A new link replaces an old notice, so the notice can't hold the link's sheet back.
+        let alerting = store.message != nil
+        func receive(_ show: @escaping @MainActor () -> Void) {
+            if alerting && app.capture == nil && !app.editingInDetail { store.message = nil }
+            app.receive(closedAlert: alerting, show)
+        }
+        switch CardDockLink.parse(url) {
+        case .add(let draft)?:
+            // CardDock planned a review session. If it was already added, show it instead.
+            if store.item(draft.id) != nil { receive { app.detail = TaskRef(id: draft.id) } }
+            else { receive { app.capture = CaptureRequest(draft: draft) } }
+        case .pick(let deck, let name, let subject)?:
+            receive { app.cardPick = CardPickRequest(deck: deck, name: name, subject: subject) }
+        case nil:
+            guard url.scheme == "studydock", url.host == "task", let id = UUID(uuidString: url.lastPathComponent) else { return }
+            if store.item(id) != nil { receive { app.detail = TaskRef(id: id) } }
+            else { receive { store.message = "That item is no longer in StudyDock. It may have been deleted." } }
         }
     }
 }
@@ -114,6 +128,61 @@ enum Preview {
                 if let png = bitmap.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: path)) }
             }
             NSApp.terminate(nil)
+        }
+    }
+
+    // MARK: Link tracing
+
+    /// `--demo --trace <folder>`: after each link arrives, saves a picture of every open window and
+    /// writes a line to trace.log. Used to check the CardDock links end to end without clicking.
+    /// Trace mode only: `studydock://debug/close` closes the main window (to test links that arrive
+    /// while StudyDock lives only in the menu bar), `debug/cancel` closes sheets as Cancel would,
+    /// `debug/send?url=…` sends a link to CardDock the way the buttons do, `debug/snap` takes pictures.
+    static var traceFolder: URL? {
+        guard ProcessInfo.processInfo.arguments.contains("--demo"), let path = value("--trace") else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+    private static var traced = 0
+
+    static func debug(_ url: URL, app: AppState, store: StudyStore) -> Bool {
+        guard traceFolder != nil, url.host == "debug" else { return false }
+        switch url.lastPathComponent {
+        case "close":
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                NSApp.windows.filter { $0.identifier?.rawValue.hasPrefix("main") ?? false }.forEach { $0.performClose(nil) }
+            }
+        case "cancel": app.capture = nil; app.detail = nil; app.cardPick = nil
+        case "send":
+            if let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value,
+               let link = URL(string: text), !CardDockOpener.open(link) { app.cardDockMissing = true }
+        default: break
+        }
+        trace(url, store: store)
+        return true
+    }
+
+    static func trace(_ url: URL, store: StudyStore) {
+        guard let folder = traceFolder else { return }
+        traced += 1
+        let name = String(format: "%02d-%@", traced, url.host ?? "link")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var lines: [String] = []
+            let windows = NSApp.windows.filter { $0.isVisible && $0.frame.width > 300 }
+            for (index, window) in windows.enumerated() {
+                let kind = window.sheetParent != nil ? "sheet" : "window"
+                lines.append("\(kind) \(window.identifier?.rawValue ?? "-") \(Int(window.frame.width))x\(Int(window.frame.height)) key=\(window.isKeyWindow)")
+                guard let view = window.contentView?.superview ?? window.contentView,
+                      let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                try? bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name)-\(index)-\(kind).png"))
+            }
+            let line = "\(name) active=\(NSApp.isActive) \(windows.isEmpty ? "no windows" : lines.joined(separator: "; ")) <- \(url.absoluteString.prefix(140))\n"
+            let state = store.tasks.map { "\($0.id.uuidString) \($0.kind.rawValue) \($0.title) | \($0.subject) | due=\(ISO8601DateFormatter().string(from: $0.due)) min=\($0.minutes)" }.joined(separator: "\n")
+            try? Data((state + "\n").utf8).write(to: folder.appendingPathComponent("state.txt"))
+            let log = folder.appendingPathComponent("trace.log")
+            if let handle = try? FileHandle(forWritingTo: log) { handle.seekToEndOfFile(); handle.write(Data(line.utf8)); try? handle.close() }
+            else { try? Data(line.utf8).write(to: log) }
         }
     }
 }

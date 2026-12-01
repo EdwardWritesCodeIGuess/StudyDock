@@ -61,6 +61,7 @@ struct TaskDetail: View {
                     Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(PrimaryButtonStyle())
                 }.padding(.horizontal, 22).padding(.vertical, 14)
                 .sheet(item: $editing) { request in CaptureView(request: request).environmentObject(store).environmentObject(app) }
+                .onChange(of: editing == nil) { _, closed in app.editingInDetail = !closed }
                 .sheet(isPresented: $preparing) { BriefView(taskID: task.id).environmentObject(store).environmentObject(app) }
                 .quickLookPreview($preview)
                 .confirmationDialog("Delete “\(task.title)”?", isPresented: $deleting, titleVisibility: .visible) {
