@@ -2,14 +2,16 @@
 
 A calmer place for schoolwork. A native Mac app that keeps assignments, quizzes, tests, and projects in one list, sends them to Apple Calendar and Reminders, and helps you focus on one thing at a time.
 
-This is the rebuilt version of [StudyDock](https://github.com/EdwardWritesCodeIGuess/StudyDock). It opens the same library, so everything you already added is still there.
+StudyDock 2 is a rebuilt Mac app. It opens the same library as StudyDock 1, so everything you already added is still there. StudyDock 1, which also ran on iPhone and iPad, is on the [`v1` branch](https://github.com/EdwardWritesCodeIGuess/StudyDock/tree/v1), and its last release is [1.1.2](https://github.com/EdwardWritesCodeIGuess/StudyDock/releases/tag/v1.1.2).
+
+Works with [CardDock](https://github.com/EdwardWritesCodeIGuess/CardDock), the companion flashcard app: choose **Study Flashcards** on any quiz or test.
 
 ## Install
 
 Open **Terminal** (⌘Space, type `Terminal`, press Return), paste this line, and press Return:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/EdwardWritesCodeIGuess/StudyDock2/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/EdwardWritesCodeIGuess/StudyDock/main/install.sh | bash
 ```
 
 That's the whole install. It downloads StudyDock, puts it in Applications, and opens it. A short welcome guide then walks you through picking a theme and connecting Calendar and Reminders.
@@ -19,7 +21,7 @@ That's the whole install. It downloads StudyDock, puts it in Applications, and o
 - If no ready-made download exists yet, the installer builds the app on your Mac instead. That takes about a minute and needs Apple's free command-line tools; the installer opens the window that installs them if they're missing.
 - To update later, run the same line again.
 
-Prefer to do it by hand? Download `StudyDock.zip` from [Releases](https://github.com/EdwardWritesCodeIGuess/StudyDock2/releases/latest), unzip it, and drag StudyDock into Applications. Because the app isn't notarized by Apple yet, macOS blocks the first open of a hand-downloaded copy: open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. The one-line installer doesn't have this step.
+Prefer to do it by hand? Download `StudyDock.zip` from [Releases](https://github.com/EdwardWritesCodeIGuess/StudyDock/releases/latest), unzip it, and drag StudyDock into Applications. Because the app isn't notarized by Apple yet, macOS blocks the first open of a hand-downloaded copy: open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. The one-line installer doesn't have this step.
 
 ## What's new in 2
 
@@ -31,6 +33,7 @@ Prefer to do it by hand? Download `StudyDock.zip` from [Releases](https://github
 | **Calendar & Reminders page** | One place to see everything StudyDock has put in Apple's apps, remove any of it with one click (or all of it), send more, and bring existing events and reminders into StudyDock. |
 | **Themes** | Classic Dock, Ocean, Sunrise, Lavender, Midnight, Graphite, and Automatic (follows light and dark mode). |
 | **Clearer menus** | Choices are shown as labeled options with a line of explanation instead of bare dropdowns. Every item has the same right-click menu, a ••• button, and hover shortcuts. Real app menus and keyboard shortcuts for everything. |
+| **Flashcards** | **Study Flashcards** on any item opens its deck in CardDock, or makes one from the item's notes and files. CardDock shows a countdown to the quiz and plans review sessions that come back here. |
 | **Easier setup** | One-line install, a welcome guide, and "Connect" buttons that open the right System Settings pane when access is off. |
 
 ## Using it
@@ -67,15 +70,15 @@ Prefer to do it by hand? Download `StudyDock.zip` from [Releases](https://github
 - The library lives on one Mac. It doesn't sync between devices; the Calendar and Reminders entries do, through your Apple account.
 - Focus plans quote your notes and files. They don't invent requirements, and they aren't a substitute for reading the assignment.
 - PDFs: text from up to 50 pages, or on-device text recognition on up to 12 scanned pages. Files up to 50 MB.
-- This version is Mac only. The iPhone and iPad build remains in the [original repository](https://github.com/EdwardWritesCodeIGuess/StudyDock).
+- StudyDock 2 is Mac only. The iPhone and iPad app is StudyDock 1, on the [`v1` branch](https://github.com/EdwardWritesCodeIGuess/StudyDock/tree/v1).
 
 ## Building from source
 
 Needs macOS 14 or later and Apple's command-line tools (`xcode-select --install`). No Xcode, third-party packages, or API keys.
 
 ```sh
-git clone https://github.com/EdwardWritesCodeIGuess/StudyDock2.git
-cd StudyDock2
+git clone https://github.com/EdwardWritesCodeIGuess/StudyDock.git
+cd StudyDock
 bash install.sh              # build, install into Applications, open
 bash Scripts/build-mac.sh    # or just build build/StudyDock.app
 bash Scripts/check-core.sh   # run the behavior checks
@@ -94,4 +97,4 @@ To look around with sample data that never touches Calendar or Reminders: `open 
 
 ### Releasing
 
-Push a tag such as `v2.0.1`. The **Release** workflow builds a universal app, zips it, and attaches `StudyDock.zip` to a GitHub release, which is what the one-line installer downloads. Builds are ad-hoc signed; Developer ID signing and notarization need an Apple Developer account (`CODE_SIGN_IDENTITY` is honored by `Scripts/build-mac.sh`).
+Push a tag such as `v2.1.1`. The **Release** workflow builds a universal app, zips it, and attaches `StudyDock.zip` to a GitHub release, which is what the one-line installer downloads. Builds are ad-hoc signed; Developer ID signing and notarization need an Apple Developer account (`CODE_SIGN_IDENTITY` is honored by `Scripts/build-mac.sh`).

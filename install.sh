@@ -1,7 +1,7 @@
 #!/bin/bash
 # StudyDock installer for macOS 14 or later.
 #
-#   curl -fsSL https://raw.githubusercontent.com/EdwardWritesCodeIGuess/StudyDock2/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/EdwardWritesCodeIGuess/StudyDock/main/install.sh | bash
 #
 # It downloads the latest ready-made app, puts it in Applications, and opens it.
 # If no ready-made app is available it builds one from source instead (that needs
@@ -11,7 +11,7 @@
 # Options:  --build   always build from source      --no-open   don't open the app afterwards
 set -euo pipefail
 
-REPO="EdwardWritesCodeIGuess/StudyDock2"
+REPO="EdwardWritesCodeIGuess/StudyDock"
 BUILD=0
 OPEN=1
 for ARG in "$@"; do
