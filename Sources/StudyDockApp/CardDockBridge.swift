@@ -6,17 +6,21 @@ import StudyDockCore
 enum CardDockOpener {
     static var isInstalled: Bool { NSWorkspace.shared.urlForApplication(toOpen: URL(string: "carddock://")!) != nil }
 
+    /// `quietly` doesn't bring CardDock forward, for answers CardDock asked for in the background.
     @discardableResult
-    static func open(_ url: URL) -> Bool {
-        guard isInstalled else { return false }
-        NSWorkspace.shared.open(url)
+    static func open(_ url: URL, quietly: Bool = false) -> Bool {
+        guard let app = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "carddock://")!) else { return false }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = !quietly
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
         return true
     }
 
-    /// Opens this item's deck in CardDock, or offers to make one from its notes and files.
-    static func study(_ task: Schoolwork, app: AppState) {
+    /// Opens this item's deck in CardDock, or offers to make one from its notes and files. What's
+    /// coming up goes along, so CardDock's deck suggestions stay current.
+    static func study(_ task: Schoolwork, app: AppState, upcoming: [Schoolwork] = []) {
         let theme = UserDefaults.standard.string(forKey: "theme")
-        if !open(CardDockLink.study(task, theme: theme)) { app.cardDockMissing = true }
+        if !open(CardDockLink.study(task, theme: theme, upcoming: upcoming)) { app.cardDockMissing = true }
     }
 }
 
@@ -38,7 +42,7 @@ struct CardPickView: View {
         let today = Calendar.current.startOfDay(for: Date())
         return store.active.sorted { a, b in
             func rank(_ task: Schoolwork) -> Int {
-                let sameClass = !request.subject.isEmpty && task.subject.localizedCaseInsensitiveCompare(request.subject) == .orderedSame
+                let sameClass = ClassName.same(task.subject, request.subject)
                 let assessment = task.kind == .quiz || task.kind == .test
                 return (task.due < today ? 4 : 0) + (sameClass ? 0 : 2) + (assessment ? 0 : 1)
             }
@@ -87,7 +91,7 @@ struct CardPickView: View {
 
     private func choose(_ task: Schoolwork) {
         let theme = UserDefaults.standard.string(forKey: "theme")
-        if CardDockOpener.open(CardDockLink.link(deck: request.deck, to: task, theme: theme)) {
+        if CardDockOpener.open(CardDockLink.link(deck: request.deck, to: task, theme: theme, upcoming: store.active)) {
             app.flash("Linked to “\(task.title)” in CardDock")
         } else { app.cardDockMissing = true }
         dismiss()

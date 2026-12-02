@@ -25,7 +25,7 @@ struct TaskDetail: View {
                         HStack(spacing: 10) {
                             Button { preparing = true } label: { Label("Start a focus session", systemImage: "timer") }
                                 .buttonStyle(PrimaryButtonStyle()).disabled(store.focus != nil || task.completed)
-                            Button { CardDockOpener.study(task, app: app) } label: { Label("Flashcards", systemImage: "rectangle.on.rectangle.angled") }
+                            Button { CardDockOpener.study(task, app: app, upcoming: store.active) } label: { Label("Flashcards", systemImage: "rectangle.on.rectangle.angled") }
                                 .buttonStyle(SecondaryButtonStyle()).help("Study this in CardDock, the flashcard app")
                             Button { store.toggleCompleted(task.id) } label: { Label(task.completed ? "Mark as not done" : "Mark as done", systemImage: task.completed ? "arrow.uturn.backward" : "checkmark") }
                                 .buttonStyle(SecondaryButtonStyle()).disabled(busy)
