@@ -71,7 +71,8 @@ struct MainWindow: View {
         }
     }
 
-    /// `studydock://task/<id>` opens an item. `add` and `pick` come from CardDock (see CardDockLink).
+    /// `studydock://task/<id>` opens an item. `add`, `pick`, `upcoming`, and `cards` come from
+    /// CardDock (see CardDockLink).
     private func handle(_ url: URL) {
         if Preview.debug(url, app: app, store: store) { return }
         defer { Preview.trace(url, store: store) }
@@ -88,6 +89,12 @@ struct MainWindow: View {
             else { receive { app.capture = CaptureRequest(draft: draft) } }
         case .pick(let deck, let name, let subject)?:
             receive { app.cardPick = CardPickRequest(deck: deck, name: name, subject: subject) }
+        case .upcoming?:
+            // CardDock asked what's coming up. Answer in the background and change nothing here.
+            CardDockOpener.open(CardDockLink.upcoming(store.active), quietly: true)
+        case .cards(let id)?:
+            if let task = store.item(id) { CardDockOpener.study(task, app: app, upcoming: store.active) }
+            else { receive { store.message = "That item is no longer in StudyDock. It may have been deleted." } }
         case nil:
             guard url.scheme == "studydock", url.host == "task", let id = UUID(uuidString: url.lastPathComponent) else { return }
             if store.item(id) != nil { receive { app.detail = TaskRef(id: id) } }
@@ -551,7 +558,7 @@ struct TaskActions: View {
         Button { store.toggleCompleted(task.id) } label: { Label(task.completed ? "Mark as Not Done" : "Mark as Done", systemImage: task.completed ? "arrow.uturn.backward" : "checkmark") }
         Button { app.brief = TaskRef(id: task.id) } label: { Label("Start Focus Session…", systemImage: "timer") }
             .disabled(store.focus != nil || task.completed)
-        Button { CardDockOpener.study(task, app: app) } label: { Label("Study Flashcards", systemImage: "rectangle.on.rectangle.angled") }
+        Button { CardDockOpener.study(task, app: app, upcoming: store.active) } label: { Label("Study Flashcards", systemImage: "rectangle.on.rectangle.angled") }
         Button { app.capture = CaptureRequest(draft: task, editing: true) } label: { Label("Edit…", systemImage: "pencil") }
         Divider()
         Menu {

@@ -79,6 +79,29 @@ enum CoreChecks {
         check(back.host == "link" && field(back, "deck") == deck.uuidString && field(back, "task") == vocab.id.uuidString, "Picking answers CardDock with a link")
         let plist = NSDictionary(contentsOfFile: "Configuration/Info.plist")
         check(plist?["CardDockLinkVersion"] as? Int == CardDockLink.linkVersion, "Info.plist tells CardDock which links this StudyDock understands")
+        check(CardDockLink.parse(URL(string: "studydock://upcoming")!) == .upcoming, "Upcoming requests parse")
+        check(CardDockLink.parse(URL(string: "studydock://cards?task=\(vocab.id.uuidString)")!) == .cards(vocab.id) && CardDockLink.parse(URL(string: "studydock://cards?task=nope")!) == nil, "Cards requests need an item id")
+        let clock = Date(timeIntervalSince1970: 1_794_900_000)
+        var later = Schoolwork(title: "Unit test", subject: "Math", kind: .test, due: clock.addingTimeInterval(86400 * 5), notes: "Slope - rise over run")
+        let sooner = Schoolwork(title: "Bio quiz", subject: "Biology", kind: .quiz, due: clock.addingTimeInterval(86400))
+        let chores = Schoolwork(title: "Worksheet", subject: "Math", kind: .homework, due: clock.addingTimeInterval(86400))
+        var finished = Schoolwork(title: "Old quiz", subject: "Math", kind: .quiz, due: clock.addingTimeInterval(86400)); finished.completed = true
+        let faraway = Schoolwork(title: "Final", subject: "Math", kind: .test, due: clock.addingTimeInterval(86400 * 90))
+        later.attachments = [Attachment(name: "notes.pdf", storedName: "x", text: "More notes")]
+        let list = try JSONSerialization.jsonObject(with: Data(CardDockLink.upcomingList([later, sooner, chores, finished, faraway], now: clock).utf8)) as? [[String: Any]]
+        check(list?.compactMap { $0["title"] as? String } == ["Bio quiz", "Unit test"], "The upcoming list has unfinished quizzes and tests in the next 45 days, soonest first")
+        check(list?.last?["notes"] as? Int == CardDockLink.sourceText(later).count && list?.last?["due"] as? String != nil && !(CardDockLink.upcomingList([later], now: clock).contains("rise over run")), "It says how much text an item has without sending the text")
+        let reply = URLComponents(url: CardDockLink.upcoming([sooner], now: clock), resolvingAgainstBaseURL: false)!
+        check(reply.host == "upcoming" && field(reply, "items")?.contains(sooner.id.uuidString) == true, "Upcoming answers carry the list")
+        check(field(URLComponents(url: CardDockLink.study(vocab, upcoming: [sooner], now: clock), resolvingAgainstBaseURL: false)!, "upcoming") != nil, "Study Flashcards carries what's coming up")
+        let sameClasses = [("Chem", "Chemistry Honors"), ("AP Bio", "Biology"), ("Spanish II", "Spanish 2"), ("Precalc", "Pre-Calculus"),
+                           ("Biology (Period 3)", "bio"), ("Chemistry Period 3", "Chem"), ("10th grade math", "Math 10"),
+                           ("Pre-AP Biology", "Biology"), ("ELA", "English 10"), ("Comp Sci", "AP Computer Science"), ("english", "English")]
+        check(sameClasses.allSatisfy { ClassName.same($0.0, $0.1) && ClassName.same($0.1, $0.0) }, "Short and fancy class names still match")
+        let otherClasses = [("Algebra 1", "Algebra 2"), ("Pre-Calculus", "Calculus"), ("US History", "World History"), ("Chem", "Biochemistry"),
+                            ("Pre-Algebra", "Precalc"), ("Biology", "Chemistry"), ("", ""), ("Chem", "")]
+        check(otherClasses.allSatisfy { !ClassName.same($0.0, $0.1) && !ClassName.same($0.1, $0.0) }, "Different classes don't match")
+
         print("\(passed) behavioral checks passed.")
     }
 }
